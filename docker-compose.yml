@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: infrastructure/Dockerfile.backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    environment:
+      - DEBUG=true
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/Dockerfile.web
+    ports:
+      - "3001:5173"
+    volumes:
+      - ./web:/app            # 1. Syncs your code (Keep this)
+      - /app/node_modules     # 2. PROTECTS the modules (Add this!)
+    depends_on:
+      - backend

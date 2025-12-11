@@ -1,0 +1,46 @@
+{
+  "security_version": "1.0",
+  "global_policy": {
+    "require_approval_for": ["financial_transactions", "public_deployments", "data_deletion"],
+    "max_daily_budget_usd": 50.00
+  },
+  "agent_policies": [
+    {
+      "agent": "SCorpComplianceAgent",
+      "deny_list": [
+        "curl -X POST *bank*",
+        "rm -rf *",
+        "send_email to *@irs.gov without_approval"
+      ],
+      "allow_list": [
+        "read *.pdf",
+        "write *.csv",
+        "calculator_tool"
+      ]
+    },
+    {
+      "agent": "DevOpsAgent",
+      "deny_list": [
+        "terminate_instance production*",
+        "delete_database primary*"
+      ],
+      "allow_list": [
+        "aws s3 ls",
+        "docker build",
+        "git push origin staging"
+      ]
+    },
+    {
+      "agent": "EngineeringAgent",
+      "deny_list": [
+        "upload_keys_to_public_repo",
+        "npm publish"
+      ],
+      "allow_list": [
+        "npm install",
+        "flutter build",
+        "python manage.py"
+      ]
+    }
+  ]
+}

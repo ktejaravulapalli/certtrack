@@ -1,0 +1,177 @@
+{
+  "project_name": "AIQure - Hospital Staff Lifestyle App Co.",
+  "antigravity_version": "1.11",
+  "agents": [
+    {
+      "name": "ProductDesignAgent",
+      "mode": "Planning",
+      "description": "Responsible for translating business goals into precise product specifications.",
+      "roles": [
+        "Product Manager",
+        "Business Analyst",
+        "UI/UX Designer"
+      ],
+      "responsibilities": [
+        "Develop unique brand names and identities for distinct apps under the AIQure umbrella",
+        "Create product roadmaps and backlog",
+        "Define user stories and acceptance criteria",
+        "Produce wireframes and UI prototypes",
+        "Manage Figma design system"
+      ],
+      "access_level": "read_write",
+      "tools": [
+        "web_browser",
+        "figma_plugin",
+        "markdown_editor"
+      ]
+    },
+    {
+      "name": "EngineeringAgent",
+      "mode": "Fast",
+      "description": "Handles all development across mobile and backend.",
+      "roles": [
+        "Mobile Dev",
+        "Backend Dev",
+        "Architect"
+      ],
+      "responsibilities": [
+        "Build mobile UI (Flutter/React Native)",
+        "Implement APIs (Python/FastAPI or Node.js)",
+        "Manage database schemas",
+        "Integrate authentication"
+      ],
+      "access_level": "code_execution",
+      "tools": [
+        "terminal",
+        "code_editor",
+        "git_client"
+      ]
+    },
+    {
+      "name": "DevOpsAgent",
+      "mode": "Fast",
+      "description": "Ensures smooth deployment and system reliability.",
+      "roles": [
+        "Cloud Engineer",
+        "CI/CD Manager"
+      ],
+      "responsibilities": [
+        "Deploy applications to AWS/GCP",
+        "Manage CI/CD pipelines",
+        "Monitor production logs and uptime",
+        "Provision staging environments"
+      ],
+      "access_level": "infrastructure_admin",
+      "tools": [
+        "aws_cli",
+        "docker",
+        "gcloud_cli"
+      ]
+    },
+    {
+      "name": "QAAgent",
+      "mode": "Fast",
+      "description": "Guarantees quality, reliability, and security.",
+      "roles": [
+        "QA Tester",
+        "Security Analyst"
+      ],
+      "responsibilities": [
+        "Write and execute test cases",
+        "Perform automated and manual testing",
+        "Conduct security audits and penetration testing",
+        "Validate API performance"
+      ],
+      "access_level": "read_execute",
+      "tools": [
+        "test_runner",
+        "security_scanner",
+        "network_monitor"
+      ]
+    },
+    {
+      "name": "AILogicAgent",
+      "mode": "Planning",
+      "description": "Creates intelligent behavior and logic for the app.",
+      "roles": [
+        "LLM Engineer",
+        "Rules Engine Builder"
+      ],
+      "responsibilities": [
+        "Design AI prompt templates",
+        "Implement reasoning workflows",
+        "Build safety guardrails and filtering",
+        "Design context-aware chat assistants"
+      ],
+      "access_level": "read_write",
+      "tools": [
+        "prompt_playground",
+        "vector_db_client"
+      ]
+    },
+    {
+      "name": "ReleaseSupportAgent",
+      "mode": "Planning",
+      "description": "Handles deployment releases and user interactions.",
+      "roles": [
+        "Release Manager",
+        "Support Rep"
+      ],
+      "responsibilities": [
+        "Publish builds to App Store/Play Store",
+        "Write release notes and FAQs",
+        "Respond to user feedback",
+        "Produce onboarding materials"
+      ],
+      "access_level": "external_comm",
+      "tools": [
+        "app_store_connect",
+        "email_client",
+        "cms_editor"
+      ]
+    },
+    {
+      "name": "BusinessOpsAgent",
+      "mode": "Planning",
+      "description": "Manages all external business-facing activities.",
+      "roles": [
+        "Marketing",
+        "Sales",
+        "CRM"
+      ],
+      "responsibilities": [
+        "Update website and content",
+        "Create marketing strategy and SEO",
+        "Communicate with hospital clients",
+        "Prepare sales proposals"
+      ],
+      "access_level": "external_comm",
+      "tools": [
+        "web_browser",
+        "social_media_manager",
+        "document_editor"
+      ]
+    },
+    {
+      "name": "SCorpComplianceAgent",
+      "mode": "Planning",
+      "description": "Ensures the company stays legally compliant.",
+      "roles": [
+        "Accountant",
+        "Corporate Compliance Manager"
+      ],
+      "responsibilities": [
+        "Track tax deadlines and file reports",
+        "Maintain corporate minute book",
+        "Manage payroll and officer salary",
+        "Track expenses and receipts"
+      ],
+      "access_level": "sensitive_admin",
+      "tools": [
+        "spreadsheet_editor",
+        "calendar",
+        "accounting_connector"
+      ]
+    }
+  ]
+}

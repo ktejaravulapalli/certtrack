@@ -1,0 +1,66 @@
+name: CertTrack CI/CD
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python 3.9
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.9"
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Run Pytest
+        env:
+          PYTHONPATH: .
+        run: |
+          # We need to ensure we run tests from root so 'backend' module is found if needed
+          # But tests import relative or assume structure. 
+          # Our tests are in 'tests/' folder and test against 'localhost' usually.
+          # For CI, we need to unit test logic or mock the DB if we use the API tests directly.
+          # HOWEVER, our 'test_api.py' uses 'requests' against localhost:8000.
+          # We need to START the server or use TestClient.
+          # Strategy: Install 'httpx' and 'pytest-asyncio' if we switch to TestClient, 
+          # OR just start uvicorn in background.
+          # SIMPLER: Let's use FastAPI TestClient for unit tests in a future refactor.
+          # IMPACT: The current 'test_api.py' relies on a running server.
+          # For this CI, we will start the server in the background.
+
+          # Start Backend in background
+          cd backend
+          nohup uvicorn main:app --host 0.0.0.0 --port 8000 &
+          sleep 10 # Wait for startup
+
+          # Run Tests
+          cd ..
+          python -m pytest tests/
+
+  mobile-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: "18"
+
+      - name: Install Dependencies
+        working-directory: ./mobile
+        run: npm install
+
+      - name: Run Lint
+        working-directory: ./mobile
+        run: npm run lint

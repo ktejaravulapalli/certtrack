@@ -1,0 +1,14 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background Circle/Shield Shape -->
+  <circle cx="512" cy="512" r="500" fill="#3498db"/>
+  
+  <!-- Shield Outline -->
+  <path d="M512 180C512 180 820 250 820 520C820 750 512 900 512 900C512 900 204 750 204 520C204 250 512 180 512 180Z" fill="#2980b9"/>
+  
+  <!-- Checkmark -->
+  <path d="M380 520L480 620L644 420" stroke="white" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>
+  
+  <!-- Medical Cross Hint (Subtle) -->
+  <rect x="490" y="280" width="44" height="120" rx="10" fill="#ffffff" fill-opacity="0.3"/>
+  <rect x="452" y="318" width="120" height="44" rx="10" fill="#ffffff" fill-opacity="0.3"/>
+</svg>

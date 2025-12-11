@@ -1,0 +1,7 @@
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Shield Background -->
+  <path d="M100 20C100 20 40 40 40 100C40 150 100 190 100 190C100 190 160 150 160 100C160 40 100 20 100 20Z" fill="#1A237E" stroke="#FFD700" stroke-width="8"/>
+  
+  <!-- Checkmark -->
+  <path d="M70 100L90 120L130 80" stroke="#FFD700" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
