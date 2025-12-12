@@ -1,154 +1,116 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, ScrollView } from 'react-native';
-import { Avatar, Text, TextInput, List, Switch, Button, Divider, useTheme } from 'react-native-paper';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Colors } from '@/constants/theme';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Switch, Alert } from 'react-native';
+import { Text, Avatar, Divider } from 'react-native-paper';
+import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../context/AuthContext'; // Import Auth
 
 export default function SettingsScreen() {
-    const theme = useTheme();
+    const [notifications, setNotifications] = useState(true);
+    const [darkMode, setDarkMode] = useState(true);
 
-    // Profile State
-    const [name, setName] = useState('Jane Doe');
-    const [jobTitle, setJobTitle] = useState('Registered Nurse');
-    const [specialty, setSpecialty] = useState('ICU / Critical Care');
+    const { logout } = useAuth(); // Get Logout function
 
-    // Notifications State
-    const [notify90, setNotify90] = useState(true);
-    const [notify60, setNotify60] = useState(true);
-    const [notify30, setNotify30] = useState(true);
-
-    // Load settings on mount
-    React.useEffect(() => {
-        loadSettings();
-    }, []);
-
-    const loadSettings = async () => {
-        try {
-            const savedProfile = await AsyncStorage.getItem('userProfile');
-            if (savedProfile) {
-                const { name, jobTitle, specialty, notify90, notify60, notify30 } = JSON.parse(savedProfile);
-                if (name) setName(name);
-                if (jobTitle) setJobTitle(jobTitle);
-                if (specialty) setSpecialty(specialty);
-                setNotify90(notify90 ?? true);
-                setNotify60(notify60 ?? true);
-                setNotify30(notify30 ?? true);
-            }
-        } catch (e) {
-            console.error('Failed to load profile settings');
+    const handlePress = (title, action) => {
+        if (action) {
+            action();
+        } else {
+            Alert.alert(title, "This feature is coming in the next update!");
         }
     };
 
-    const saveSettings = async () => {
-        try {
-            const profile = { name, jobTitle, specialty, notify90, notify60, notify30 };
-            await AsyncStorage.setItem('userProfile', JSON.stringify(profile));
-            alert('Settings Saved!');
-        } catch (e) {
-            console.error('Failed to save profile settings');
-            alert('Failed to save settings');
-        }
+    const renderSettingItem = (icon, title, subtitle, isToggle = false, value = false, onToggle = null, onPressAction = null) => {
+        const Wrapper = isToggle ? View : TouchableOpacity;
+
+        return (
+            <Wrapper
+                style={styles.settingRow}
+                onPress={() => !isToggle && handlePress(title, onPressAction)}
+            >
+                <View style={[styles.iconBox, { backgroundColor: '#2C2C2E' }]}>
+                    <Ionicons name={icon} size={20} color="#4776E6" />
+                </View>
+                <View style={styles.settingText}>
+                    <Text style={styles.settingTitle}>{title}</Text>
+                    {subtitle && <Text style={styles.settingSubtitle}>{subtitle}</Text>}
+                </View>
+                {isToggle ? (
+                    <Switch
+                        value={value}
+                        onValueChange={onToggle}
+                        trackColor={{ false: "#767577", true: "#4776E6" }}
+                    />
+                ) : (
+                    <Ionicons name="chevron-forward" size={20} color="#666" />
+                )}
+            </Wrapper>
+        );
     };
 
     return (
         <ScrollView style={styles.container}>
             <View style={styles.header}>
-                <Avatar.Text
-                    size={80}
-                    label={name.split(' ').map((n) => n[0]).join('')}
-                    style={{ backgroundColor: Colors.light.primary }}
-                />
-                <Text variant="headlineSmall" style={styles.name}>{name}</Text>
-                <Text variant="bodyLarge" style={styles.title}>{jobTitle}</Text>
+                <Text style={styles.headerTitle}>Profile</Text>
             </View>
 
-            <Text variant="titleMedium" style={styles.sectionTitle}>Profile Details</Text>
-            <View style={styles.form}>
-                <TextInput
-                    label="Full Name"
-                    mode="outlined"
-                    value={name}
-                    onChangeText={setName}
-                    style={styles.input}
-                />
-                <TextInput
-                    label="Job Title"
-                    mode="outlined"
-                    value={jobTitle}
-                    onChangeText={setJobTitle}
-                    style={styles.input}
-                />
-                <TextInput
-                    label="Specialty"
-                    mode="outlined"
-                    value={specialty}
-                    onChangeText={setSpecialty}
-                    style={styles.input}
-                />
+            {/* User Profile Card */}
+            <View style={styles.profileCard}>
+                <Avatar.Text size={64} label="DR" style={{ backgroundColor: '#4776E6' }} />
+                <View style={styles.profileInfo}>
+                    <Text style={styles.userName}>My Account</Text>
+                    <Text style={styles.userRole}>Physician</Text>
+                </View>
+                <TouchableOpacity style={styles.editButton} onPress={() => Alert.alert("Edit", "Edit Profile coming soon!")}>
+                    <Text style={styles.editButtonText}>Edit</Text>
+                </TouchableOpacity>
             </View>
 
-            <Divider style={styles.divider} />
-
-            <Text variant="titleMedium" style={styles.sectionTitle}>Smart Notifications</Text>
-            <List.Section>
-                <List.Item
-                    title="90 Days Before Expiration"
-                    right={() => <Switch value={notify90} onValueChange={() => setNotify90(!notify90)} color={Colors.light.primary} />}
-                />
-                <List.Item
-                    title="60 Days Before Expiration"
-                    right={() => <Switch value={notify60} onValueChange={() => setNotify60(!notify60)} color={Colors.light.primary} />}
-                />
-                <List.Item
-                    title="30 Days Before Expiration"
-                    right={() => <Switch value={notify30} onValueChange={() => setNotify30(!notify30)} color={Colors.light.primary} />}
-                />
-            </List.Section>
-
-            <View style={styles.actions}>
-                <Button mode="contained" onPress={saveSettings} style={{ backgroundColor: Colors.light.primary }}>
-                    Save Changes
-                </Button>
+            {/* Settings Sections */}
+            <View style={styles.sectionContainer}>
+                <Text style={styles.sectionHeader}>PREFERENCES</Text>
+                <View style={styles.sectionBody}>
+                    {renderSettingItem('notifications', 'Push Notifications', 'Alerts for expiring licenses', true, notifications, setNotifications)}
+                    <Divider style={styles.divider} />
+                    {renderSettingItem('moon', 'Dark Mode', 'Always on', true, darkMode, setDarkMode)}
+                </View>
             </View>
+
+            <View style={styles.sectionContainer}>
+                <Text style={styles.sectionHeader}>ACCOUNT</Text>
+                <View style={styles.sectionBody}>
+                    {renderSettingItem('lock-closed', 'Privacy & Security', 'Manage data access')}
+                    <Divider style={styles.divider} />
+                    {renderSettingItem('mail', 'Contact Support', 'Get help with the app')}
+                    <Divider style={styles.divider} />
+                    {/* WIRED UP LOGOUT BUTTON */}
+                    {renderSettingItem('log-out', 'Log Out', 'Sign out of your wallet', false, false, null, logout)}
+                </View>
+            </View>
+
+            <Text style={styles.versionText}>Version 1.0.0 (Build 24)</Text>
         </ScrollView>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#fff',
+    container: { flex: 1, backgroundColor: '#121212' },
+    header: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 10 },
+    headerTitle: { fontSize: 34, fontWeight: 'bold', color: '#FFFFFF' },
+    profileCard: {
+        flexDirection: 'row', alignItems: 'center', backgroundColor: '#1C1C1E', marginHorizontal: 20, marginTop: 20, padding: 20, borderRadius: 16,
     },
-    header: {
-        alignItems: 'center',
-        padding: 24,
-        backgroundColor: '#f5f5f5',
-    },
-    name: {
-        marginTop: 16,
-        fontWeight: 'bold',
-    },
-    title: {
-        color: '#666',
-    },
-    sectionTitle: {
-        paddingHorizontal: 16,
-        paddingTop: 16,
-        paddingBottom: 8,
-        color: Colors.light.primary,
-        fontWeight: 'bold',
-    },
-    form: {
-        padding: 16,
-    },
-    input: {
-        marginBottom: 12,
-    },
-    divider: {
-        marginVertical: 8,
-    },
-    actions: {
-        padding: 16,
-        marginBottom: 32,
-    }
+    profileInfo: { flex: 1, marginLeft: 16 },
+    userName: { color: '#FFF', fontSize: 18, fontWeight: 'bold' },
+    userRole: { color: '#888', fontSize: 14 },
+    editButton: { backgroundColor: '#2C2C2E', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
+    editButtonText: { color: '#FFF', fontSize: 12, fontWeight: '600' },
+    sectionContainer: { marginTop: 30, paddingHorizontal: 20 },
+    sectionHeader: { color: '#666', fontSize: 13, fontWeight: '700', marginBottom: 10, paddingLeft: 10 },
+    sectionBody: { backgroundColor: '#1C1C1E', borderRadius: 16, overflow: 'hidden' },
+    settingRow: { flexDirection: 'row', alignItems: 'center', padding: 16 },
+    iconBox: { width: 32, height: 32, borderRadius: 8, justifyContent: 'center', alignItems: 'center', marginRight: 16 },
+    settingText: { flex: 1 },
+    settingTitle: { color: '#FFF', fontSize: 16 },
+    settingSubtitle: { color: '#666', fontSize: 12, marginTop: 2 },
+    divider: { backgroundColor: '#2C2C2E', height: 1, marginLeft: 64 },
+    versionText: { textAlign: 'center', color: '#444', marginTop: 40, marginBottom: 40, fontSize: 12 }
 });

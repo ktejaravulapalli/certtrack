@@ -1,40 +1,58 @@
-import { Tabs } from 'expo-router';
 import React from 'react';
-
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
+import { Tabs } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { Colors } from '@/constants/theme';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
+  const themeColors = Colors[colorScheme ?? 'light'];
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: true,
-        headerStyle: {
-          backgroundColor: Colors.light.primary,
+        tabBarActiveTintColor: '#4776E6', // Wallet Blue
+        tabBarInactiveTintColor: '#888',
+        tabBarStyle: {
+          backgroundColor: '#1C1C1E', // Dark Gray
+          borderTopColor: '#2C2C2E',
+          height: 85,
+          paddingBottom: 25,
+          paddingTop: 10,
         },
-        headerTintColor: '#fff',
-        headerTitleStyle: {
-          fontWeight: 'bold',
-        },
-        tabBarButton: HapticTab,
+        headerShown: false,
       }}>
+
+      {/* Tab 1: Home (Wallet) */}
       <Tabs.Screen
         name="index"
         options={{
-          title: 'My Licenses',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="doc.fill" color={color} />,
+          title: 'Wallet',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'wallet' : 'wallet-outline'} size={28} color={color} />
+          ),
         }}
       />
+
+      {/* Tab 2: Jobs (New) */}
+      <Tabs.Screen
+        name="jobs"
+        options={{
+          title: 'Jobs',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'briefcase' : 'briefcase-outline'} size={28} color={color} />
+          ),
+        }}
+      />
+
+      {/* Tab 3: Profile */}
       <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="person.fill" color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'person' : 'person-outline'} size={28} color={color} />
+          ),
         }}
       />
     </Tabs>

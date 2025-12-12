@@ -65,6 +65,50 @@ grep -rl "certtrack" . | while read -r file ; do
     sed -i '' "s/certtrack/$APP_SLUG/g" "$file"
 done
 
+# 3.1 Rename Assets (Logo)
+echo "Renaming Assets..."
+# Rename any existing *_logo.svg to match the new app slug
+find mobile/assets -name "*_logo.svg" -maxdepth 1 | while read -r file; do
+    echo "Renaming asset: $file -> mobile/assets/${APP_SLUG}_logo.svg"
+    mv "$file" "mobile/assets/${APP_SLUG}_logo.svg"
+done
+
+# 3.2 Ensure CORS is Permissive (Fix for Web Simulator)
+echo "Configuring Backend CORS..."
+if [ -f "backend/main.py" ]; then
+    # Inject CORSMiddleware if missing (Naive check)
+    if ! grep -q "CORSMiddleware" backend/main.py; then
+        echo "Injecting CORS Middleware..."
+        # Insert Import at top (simplistic)
+        sed -i '' '1s/^/from fastapi.middleware.cors import CORSMiddleware\n/' backend/main.py
+        # Insert Middleware add after app creation (looking for app = FastAPI(...))
+        sed -i '' '/app = FastAPI/a\
+app.add_middleware(\
+    CORSMiddleware,\
+    allow_origins=["*"],\
+    allow_credentials=True,\
+    allow_methods=["*"],\
+    allow_headers=["*"],\
+)' backend/main.py
+    else
+        # Replace existing allow_origins list with ["*"]
+        sed -i '' 's/allow_origins=\[.*\].*/allow_origins=["*"],/g' backend/main.py
+    fi
+fi
+
+# 3.3 Install Mobile Dependencies (Paper, Vector Icons)
+echo "Installing Mobile Dependencies (Hardened)..."
+if [ -d "mobile" ]; then
+    cd mobile
+    # Protocol: Force install to prevent "missing expo"
+    echo "Running npm install..."
+    npm install
+    # Protocol: UI Kit Pre-load
+    echo "Installing UI Kit (React Native Paper)..."
+    npm install react-native-paper react-native-safe-area-context react-native-vector-icons
+    cd ..
+fi
+
 # 4. Reset Database
 echo "Resetting Database..."
 if [ -f "backend/aiqure.db" ]; then
@@ -82,5 +126,5 @@ echo "Next Steps:"
 echo "1. cd $TARGET_DIR"
 echo "2. git init"
 echo "3. (Backend) cd backend && pip install -r requirements.txt"
-echo "4. (Mobile) cd mobile && npm install"
+echo "4. (Mobile) cd mobile && npm start (Dependencies already installed!)"
 echo "5. Start coding '$APP_NAME'!"

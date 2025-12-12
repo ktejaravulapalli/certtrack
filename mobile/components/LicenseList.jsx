@@ -1,179 +1,210 @@
-import React, { useEffect, useState } from 'react';
-import { FlatList, StyleSheet, View, Alert } from 'react-native';
-import { Card, Text, ProgressBar, Chip, useTheme, FAB, Portal } from 'react-native-paper';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, FlatList, StyleSheet, TouchableOpacity, StatusBar, RefreshControl, ScrollView, Alert } from 'react-native';
+import { Text, ActivityIndicator, FAB, Searchbar } from 'react-native-paper';
 import { useRouter } from 'expo-router';
-import AddLicenseModal from './AddLicenseModal';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
+import * as FileSystem from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { API_URL } from '../config';
+import AddLicenseModal from './AddLicenseModal';
+import { useAuth } from '../context/AuthContext';
+
+// 1. UPDATE HEADER TO ACCEPT "onExport" PROP
+const WalletHeader = ({ searchQuery, setSearchQuery, filterStatus, setFilterStatus, totalActive, onExport }) => (
+    <View style={styles.staticHeader}>
+        <View style={styles.topRow}>
+            <View>
+                <Text style={styles.headerTitle}>My Wallet</Text>
+                <Text style={styles.headerSubtitle}>Total Active: {totalActive}</Text>
+            </View>
+            {/* SHARE BUTTON */}
+            <TouchableOpacity style={styles.shareButton} onPress={onExport}>
+                <Ionicons name="share-outline" size={24} color="#4776E6" />
+            </TouchableOpacity>
+        </View>
+
+        <Searchbar
+            placeholder="Search licenses..."
+            onChangeText={setSearchQuery}
+            value={searchQuery}
+            style={styles.searchBar}
+            inputStyle={{ color: '#FFF' }}
+            iconColor="#888"
+            placeholderTextColor="#666"
+        />
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipContainer}>
+            {['All', 'Active', 'Expiring Soon', 'Expired'].map(status => (
+                <TouchableOpacity
+                    key={status}
+                    onPress={() => setFilterStatus(status)}
+                    style={[styles.chip, filterStatus === status && styles.chipActive]}
+                >
+                    <Text style={[styles.chipText, filterStatus === status && styles.chipTextActive]}>{status}</Text>
+                </TouchableOpacity>
+            ))}
+        </ScrollView>
+    </View>
+);
 
 export default function LicenseList() {
-    const theme = useTheme();
-    const router = useRouter();
     const [licenses, setLicenses] = useState([]);
     const [loading, setLoading] = useState(true);
     const [modalVisible, setModalVisible] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [filterStatus, setFilterStatus] = useState('All');
 
-    useEffect(() => {
-        fetchLicenses();
-    }, []);
+    const router = useRouter();
+    const { userToken } = useAuth();
 
     const fetchLicenses = async () => {
-        try {
-            const response = await fetch(`${API_URL}/api/licenses`);
-            if (response.ok) {
-                const data = await response.json();
-                setLicenses(data);
-            } else {
-                console.error('Failed to fetch licenses');
-                loadMockData();
-            }
-        } catch (error) {
-            console.error('Error fetching licenses:', error);
-            loadMockData();
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const loadMockData = () => {
-        setLicenses([
-            { id: 1, name: 'ACLS', provider: 'AHA', expiration_date: '2025-12-01', status: 'ACTIVE', days_remaining: 360 },
-            { id: 2, name: 'BLS', provider: 'Red Cross', expiration_date: '2024-01-15', status: 'EXPIRING SOON', days_remaining: 20 },
-            { id: 3, name: 'State License', provider: 'Medical Board', expiration_date: '2030-01-01', status: 'ACTIVE', days_remaining: 1500 },
-        ]);
-    };
-
-    const handleSaveLicense = async (newLicense) => {
-        // Basic validation logic could go here
-        if (!newLicense.name) return;
-
-        // Estimate status/days_remaining for immediate UI update (optimistic or fallback)
-        const expiration = new Date(newLicense.expiration_date);
-        const today = new Date();
-        const timeDiff = expiration.getTime() - today.getTime();
-        const daysRemaining = Math.ceil(timeDiff / (1000 * 3600 * 24));
-
-        // Default status logic
-        let status = 'ACTIVE';
-        if (daysRemaining < 0) status = 'EXPIRED';
-        else if (daysRemaining < 30) status = 'EXPIRING SOON';
-
-        const licenseToSave = {
-            ...newLicense,
-            status, // Backend typically calculates this, but we need it for mock fallback
-        };
-
+        if (!userToken) return;
         try {
             const response = await fetch(`${API_URL}/api/licenses`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(licenseToSave),
+                headers: { 'Authorization': `Bearer ${userToken}` }
             });
+            if (response.ok) setLicenses(await response.json());
+        } catch (error) { console.log('Network error'); }
+        finally { setLoading(false); setRefreshing(false); }
+    };
 
-            if (response.ok) {
-                const savedLicense = await response.json();
-                setLicenses((prev) => [...prev, savedLicense]);
+    useEffect(() => { if (userToken) fetchLicenses(); }, [userToken]);
+
+    const onRefresh = useCallback(() => {
+        setRefreshing(true);
+        fetchLicenses();
+    }, [userToken]);
+
+    // 2. THE EXPORT LOGIC
+    const handleExport = async () => {
+        if (!userToken) return;
+        try {
+            Alert.alert("Generating PDF", "Please wait...");
+
+            const fileUri = FileSystem.documentDirectory + 'credentials.pdf';
+
+            // Download with Auth Headers
+            const downloadRes = await FileSystem.downloadAsync(
+                `${API_URL}/api/export`,
+                fileUri,
+                {
+                    headers: { 'Authorization': `Bearer ${userToken}` }
+                }
+            );
+
+            if (downloadRes.status === 200) {
+                // Open Share Sheet
+                await Sharing.shareAsync(fileUri);
             } else {
-                throw new Error('Network response was not ok');
+                Alert.alert("Error", "Could not generate PDF. Server returned " + downloadRes.status);
             }
         } catch (error) {
-            console.log("Network failed, using mock save");
-            Alert.alert("Mock Save Successful");
-
-            // Fallback: Add to local list with a random ID
-            const mockSavedLicense = {
-                ...licenseToSave,
-                id: Math.floor(Math.random() * 10000),
-                days_remaining: daysRemaining,
-            };
-            setLicenses((prev) => [...prev, mockSavedLicense]);
+            Alert.alert("Error", "Export failed: " + error.message);
         }
     };
 
-    const renderItem = ({ item }) => {
-        const isExpiring = item.days_remaining < 30;
-        const progress = Math.min(Math.max(item.days_remaining / 365, 0), 1);
+    const filteredLicenses = licenses.filter(item => {
+        const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            item.provider.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesStatus = filterStatus === 'All' || item.status === filterStatus;
+        return matchesSearch && matchesStatus;
+    });
 
-        const chipColor = isExpiring ? '#FFD700' : '#4CAF50';
-        const progressColor = isExpiring ? '#FFD700' : theme.colors.primary;
+    const calculateDaysLeft = (dateString) => {
+        const diff = new Date(dateString) - new Date();
+        return Math.ceil(diff / (1000 * 60 * 60 * 24));
+    };
 
-        return (
-            <Card style={styles.card} onPress={() => router.push({ pathname: '/license-detail', params: item })}>
-                <Card.Title
-                    title={item.name}
-                    subtitle={item.provider}
-                    right={(props) => (
-                        <Chip
-                            style={{ backgroundColor: chipColor, marginRight: 16 }}
-                            textStyle={{ color: '#fff', fontWeight: 'bold' }}
-                        >
-                            {item.status}
-                        </Chip>
-                    )}
-                />
-                <Card.Content>
-                    <Text variant="bodyMedium" style={{ marginBottom: 4 }}>
-                        Expires: {new Date(item.expiration_date).toLocaleDateString()}
-                    </Text>
-                    <ProgressBar progress={progress} color={progressColor} style={styles.progressBar} />
-                    <Text variant="labelSmall" style={{ textAlign: 'right', marginTop: 4 }}>
-                        {item.days_remaining} days remaining
-                    </Text>
-                </Card.Content>
-            </Card>
-        );
+    const getCardGradient = (status) => {
+        if (status === 'Expiring Soon') return ['#FF9966', '#FF5E62'];
+        if (status === 'Expired') return ['#EB3349', '#F45C43'];
+        return ['#4776E6', '#8E54E9'];
     };
 
     return (
         <View style={styles.container}>
-            <FlatList
-                data={licenses}
-                renderItem={renderItem}
-                keyExtractor={(item) => item.id.toString()}
-                contentContainerStyle={styles.listContent}
-                refreshing={loading}
-                onRefresh={fetchLicenses}
+            <StatusBar barStyle="light-content" />
+
+            {/* 3. PASS THE FUNCTION DOWN */}
+            <WalletHeader
+                searchQuery={searchQuery}
+                setSearchQuery={setSearchQuery}
+                filterStatus={filterStatus}
+                setFilterStatus={setFilterStatus}
+                totalActive={licenses.filter(l => l.status === 'Active').length}
+                onExport={handleExport}
             />
 
-            <FAB
-                icon="plus"
-                style={styles.fab}
-                onPress={() => setModalVisible(true)}
-                color="white"
+            <FlatList
+                data={filteredLicenses}
+                keyExtractor={item => item.id.toString()}
+                contentContainerStyle={styles.listContent}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FFF" />}
+                renderItem={({ item }) => (
+                    <TouchableOpacity
+                        activeOpacity={0.9}
+                        onPress={() => router.push({ pathname: '/license-detail', params: { license: JSON.stringify(item) } })}
+                    >
+                        <LinearGradient
+                            colors={getCardGradient(item.status)}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                            style={styles.card}
+                        >
+                            <View style={styles.cardHeader}>
+                                <Text style={styles.providerText}>{item.provider.toUpperCase()}</Text>
+                                <Ionicons name="shield-checkmark" size={20} color="rgba(255,255,255,0.8)" />
+                            </View>
+                            <View style={styles.cardBody}>
+                                <Text style={styles.licenseName} numberOfLines={2}>{item.name}</Text>
+                            </View>
+                            <View style={styles.cardFooter}>
+                                <Text style={styles.value}>Expires: {item.expiration_date}</Text>
+                                <View style={{ alignItems: 'flex-end' }}>
+                                    <Text style={styles.daysLarge}>{calculateDaysLeft(item.expiration_date)}</Text>
+                                    <Text style={styles.daysLabel}>Days Left</Text>
+                                </View>
+                            </View>
+                        </LinearGradient>
+                    </TouchableOpacity>
+                )}
             />
+
+            <FAB style={styles.fab} icon="plus" color="white" onPress={() => setModalVisible(true)} />
 
             <AddLicenseModal
                 visible={modalVisible}
                 onDismiss={() => setModalVisible(false)}
-                onSave={handleSaveLicense}
+                onSave={() => { setModalVisible(false); onRefresh(); }}
             />
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#f5f5f5',
-    },
-    listContent: {
-        padding: 16,
-        paddingBottom: 80, // Space for FAB
-    },
-    card: {
-        marginBottom: 16,
-        elevation: 4,
-    },
-    progressBar: {
-        height: 8,
-        borderRadius: 4,
-    },
-    fab: {
-        position: 'absolute',
-        margin: 16,
-        right: 0,
-        bottom: 0,
-        backgroundColor: '#1A237E', // Navy Blue
-    },
+    container: { flex: 1, backgroundColor: '#121212' },
+    staticHeader: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 10, backgroundColor: '#121212' },
+    topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 },
+    headerTitle: { fontSize: 34, fontWeight: 'bold', color: '#FFFFFF' },
+    headerSubtitle: { fontSize: 16, color: '#888888', marginTop: 5, marginBottom: 20 },
+    shareButton: { backgroundColor: '#1C1C1E', padding: 10, borderRadius: 50, marginBottom: 15 },
+    searchBar: { backgroundColor: '#1C1C1E', borderRadius: 10, marginBottom: 15, elevation: 0 },
+    chipContainer: { flexDirection: 'row', marginBottom: 10 },
+    chip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: '#1C1C1E', marginRight: 10, borderWidth: 1, borderColor: '#333' },
+    chipActive: { backgroundColor: '#4776E6', borderColor: '#4776E6' },
+    chipText: { color: '#888', fontWeight: '600' },
+    chipTextActive: { color: '#FFF' },
+    listContent: { paddingHorizontal: 20, paddingBottom: 100 },
+    card: { borderRadius: 20, padding: 24, marginBottom: 20, height: 200, justifyContent: 'space-between', elevation: 10 },
+    cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    providerText: { color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '700', letterSpacing: 1 },
+    cardBody: { justifyContent: 'center' },
+    licenseName: { fontSize: 28, fontWeight: 'bold', color: '#FFF', width: '80%' },
+    cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+    value: { color: '#FFF', fontSize: 16, fontWeight: '600' },
+    daysLarge: { fontSize: 32, fontWeight: 'bold', color: '#FFF' },
+    daysLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: -4 },
+    fab: { position: 'absolute', margin: 20, right: 0, bottom: 110, backgroundColor: '#4776E6', borderRadius: 50, zIndex: 9999 },
 });

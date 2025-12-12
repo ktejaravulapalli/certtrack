@@ -10,14 +10,17 @@ const tintColorDark = '#fff';
 
 export const Colors = {
   light: {
-    text: '#11181C',
-    background: '#fff',
+    text: '#FFFFFF',
+    background: '#0F2027', // Fallback
     tint: tintColorLight,
-    icon: '#687076',
+    icon: '#E0E0E0',
     tabIconDefault: '#687076',
     tabIconSelected: tintColorLight,
     primary: '#1A237E', // Navy Blue
     accent: '#FFD700',  // Gold
+    cardBackground: 'rgba(255,255,255, 0.1)',
+    cardBorder: 'rgba(255,255,255, 0.2)',
+    textSecondary: '#E0E0E0',
   },
   dark: {
     text: '#ECEDEE',
@@ -26,12 +29,17 @@ export const Colors = {
     icon: '#9BA1A6',
     tabIconDefault: '#9BA1A6',
     tabIconSelected: tintColorDark,
-    primary: '#1A237E', // Keep brand colors consistent or adjust for dark mode if needed
+    primary: '#1A237E',
     accent: '#FFD700',
   },
 };
 
-export const Fonts = Platform.select({
+export const Fonts = {
+  header: 'PlayfairDisplay_700Bold',
+  body: 'Lato_400Regular',
+};
+
+export const FontUtils = Platform.select({
   ios: {
     /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: 'system-ui',
